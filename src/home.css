@@ -63,6 +63,7 @@
 
 .lang-switch button.active {
   background: var(--red);
+  color: #fff;
 }
 
 .home-page {

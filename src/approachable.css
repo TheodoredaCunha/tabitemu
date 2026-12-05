@@ -95,10 +95,6 @@ h3,
   flex-direction: column;
 }
 
-html[lang="id"] .hero-content h1 {
-  font-size: clamp(32px, 4.5vw, 48px);
-}
-
 .eyebrow {
   color: var(--green);
   font-size: 10px;
