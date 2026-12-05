@@ -275,7 +275,6 @@ export default function App() {
             </article>)}</div>
               : <p className="guides-loading">{t('guides.empty')}</p>}
         {!guidesLoading && !guidesError && guides.length > 1 && <div className={`center-action guides-toggle${guides.length <= 3 ? ' mobile-only' : ''}`}><button type="button" className="button button-light" aria-controls="guide-grid" aria-expanded={guidesExpanded} onClick={() => setGuidesExpanded(expanded => !expanded)}>{t(guidesExpanded ? 'guides.showLess' : 'guides.showAll')} {guidesExpanded ? <Minus size={17}/> : <Plus size={17}/>}</button></div>}
-        <div className="center-action"><button className="button button-dark" onClick={() => go('services')}>{t('guides.cta')} <ArrowRight size={17}/></button></div>
       </section>
 
       <section className="unique-section section-wrap" id="unique-locations">
