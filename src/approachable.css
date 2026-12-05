@@ -277,6 +277,11 @@ html[lang="id"] .hero-content h1 {
   padding-bottom: 72px;
 }
 
+.services-other-heading {
+  margin: 0 0 8px;
+  font: 500 24px/1.2 'Playfair Display', serif;
+}
+
 .guides-loading,
 .guides-error {
   text-align: center;
@@ -291,6 +296,10 @@ html[lang="id"] .hero-content h1 {
 
 .guide-card {
   box-shadow: 0 8px 24px #24433412;
+}
+
+.guide-image {
+  background: var(--green);
 }
 
 .guide-image span,

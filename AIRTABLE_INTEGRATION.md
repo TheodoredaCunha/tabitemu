@@ -74,9 +74,9 @@ The API endpoint will be available at `/api/staff` (Vite dev server proxies it a
 To verify the Airtable integration is working:
 
 1. Open your browser's Developer Console (F12 or right-click → Inspect → Console)
-2. Navigate to the home page
+2. Open the home page
 3. Check the console for any errors
-4. Look for the guides section - it should display staff from Airtable
+4. Look for the tour guides section - it should display staff from Airtable
 5. If there are errors, check the Network tab to see the API response
 
 ## Deployment

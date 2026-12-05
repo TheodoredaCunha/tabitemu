@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ArrowLeft, MapPin, CalendarDays, Users, Sparkles, Car, Languages, Hotel, MessageCircle, Plus, Minus, Trash2, Send, Check, X, Clock3, ShoppingBag, Moon, Briefcase, Menu } from 'lucide-react';
 import { translate, languages } from './i18n.js';
+import { fetchStaffData } from './api.js';
 
 const photos = {
   hero: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1800&q=85',
@@ -59,6 +60,9 @@ export default function App() {
   const [chatInput, setChatInput] = useState('');
   const [serviceSelections, setServiceSelections] = useState(['hiace']);
   const [serviceSent, setServiceSent] = useState(false);
+  const [guides, setGuides] = useState([]);
+  const [guidesLoading, setGuidesLoading] = useState(true);
+  const [guidesError, setGuidesError] = useState(false);
   const [shoppingCart, setShoppingCart] = useState({});
   const [shoppingContact, setShoppingContact] = useState({ name: '', email: '', address: '' });
   const [shoppingOrder, setShoppingOrder] = useState(null);
@@ -77,6 +81,21 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
+    let active = true;
+    fetchStaffData()
+      .then(data => {
+        if (active) setGuides(data);
+      })
+      .catch(() => {
+        if (active) setGuidesError(true);
+      })
+      .finally(() => {
+        if (active) setGuidesLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const touch = window.matchMedia('(pointer: coarse)');
     const narrow = window.matchMedia('(max-width: 800px)');
     const apply = () => {
@@ -93,11 +112,37 @@ export default function App() {
     return () => { document.body.style.overflow = ''; };
   }, [addModal]);
 
+  useEffect(() => {
+    window.history.replaceState({ ...window.history.state, tabitemu: { page: 'home' } }, '');
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = event => {
+      const entry = event.state?.tabitemu;
+      const location = uniqueLocations.find(item => item.id === entry?.locationId);
+      const next = entry?.page === 'unique-location' && !location ? 'home'
+        : entry?.page === 'results' && !plans ? 'builder'
+        : entry?.page || 'home';
+      setSelectedLocation(location || null);
+      setPage(next);
+      setMenuOpen(false);
+      setAddModal(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [plans]);
+
   const update = (key, value) => setForm(prev => ({ ...prev, [key]: value }));
   const updateShoppingContact = (key, value) => setShoppingContact(prev => ({ ...prev, [key]: value }));
   const updateConciergeForm = (key, value) => setConciergeForm(prev => ({ ...prev, [key]: value }));
   const toggleInterest = item => update('interests', form.interests.includes(item) ? form.interests.filter(x => x !== item) : [...form.interests, item]);
-  const go = next => { setPage(next); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const go = (next, location = null) => {
+    if (next !== page || (next === 'unique-location' && location?.id !== selectedLocation?.id)) {
+      window.history.pushState({ ...window.history.state, tabitemu: { page: next, locationId: location?.id } }, '');
+    }
+    setPage(next); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const openService = id => {
     if (id === 'jastip') return go('shopping');
     if (id === 'concierge') {
@@ -111,11 +156,10 @@ export default function App() {
   };
   const openUniqueLocation = location => {
     setSelectedLocation(location);
-    go('unique-location');
+    go('unique-location', location);
   };
   const backToUniqueLocations = () => {
-    setPage('home');
-    setMenuOpen(false);
+    go('home');
     window.setTimeout(() => document.getElementById('unique-locations')?.scrollIntoView({ behavior: 'smooth' }), 0);
   };
   const addToCart = id => setShoppingCart(prev => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
@@ -142,7 +186,6 @@ export default function App() {
   const submitConciergeRequest = e => {
     e.preventDefault();
     setConciergeRequest({ ...conciergeForm });
-    go('concierge-confirmation');
   };
 
   const generatePlans = e => {
@@ -221,10 +264,22 @@ export default function App() {
         <div className="home-service-grid">{homeServices.map(service => <button className="home-service-card" key={service.id} onClick={() => openService(service.id)}><span className={`home-service-photo service-photo-${service.id}`} style={{ backgroundImage: `url(${service.id === 'jastip' ? uniqueLocations[5].photo : service.id === 'halal' ? 'https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=700&q=85' : 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=700&q=85'})` }}><span className="home-service-icon">{service.icon}</span></span><span className="home-service-copy"><b>{t(`svc.${service.id}.name`)}</b><small>{t(`svc.${service.id}.desc`)}</small><span>{t('home.services.discover')} <ArrowRight size={15}/></span></span></button>)}</div>
       </section>
 
+      <section className="guides-section section-wrap" aria-labelledby="guides-title">
+        <div className="section-heading"><div><div className="eyebrow">{t('guides.eyebrow')}</div><h2 id="guides-title">{t('guides.t1')}<em>{t('guides.t2')}</em></h2></div><p className="heading-copy">{t('guides.copy')}</p></div>
+        {guidesLoading ? <p className="guides-loading" role="status">{t('guides.loading')}</p>
+          : guidesError ? <p className="guides-error" role="alert">{t('guides.error')}</p>
+            : guides.length ? <div className="guide-grid">{guides.map(guide => <article className="guide-card" key={guide.id}>
+              <div className="guide-image">{guide.photo && <img src={guide.photo} alt={t('guide.alt', { name: guide.name })} loading="lazy"/>}<span>{t('guide.meet', { name: guide.name })}</span></div>
+              <div className="guide-info"><h3>{guide.name}</h3>{guide.role && <strong>{guide.role}</strong>}{guide.bio && <p>{guide.bio}</p>}{guide.tags?.length > 0 && <div className="tag-row">{guide.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}</div>
+            </article>)}</div>
+              : <p className="guides-loading">{t('guides.empty')}</p>}
+        <div className="center-action"><button className="button button-dark" onClick={() => go('services')}>{t('guides.cta')} <ArrowRight size={17}/></button></div>
+      </section>
+
       <section className="unique-section section-wrap" id="unique-locations">
         <div className="home-section-heading"><div><div className="eyebrow">{t('unique.eyebrow')}</div><h2>{t('unique.title')}</h2></div><p>{t('unique.copy')}</p></div>
         <div className="location-categories" role="group" aria-label={t('unique.filters')}>{locationCategories.map(category => <button type="button" key={category} className={activeLocationCategory === category ? 'active' : ''} aria-pressed={activeLocationCategory === category} onClick={() => setActiveLocationCategory(category)}>{t(`unique.category.${category}`)}</button>)}</div>
-        <div className="unique-grid">{uniqueLocations.filter(location => activeLocationCategory === 'all' || (activeLocationCategory === 'foodie' ? ['ramen', 'sushi', 'matcha', 'coffee', 'streetfood'].includes(location.category) : location.category === activeLocationCategory)).map(location => <article className="unique-card" key={location.id}><div className="unique-photo"><img src={location.photo} alt={t(`unique.location.${location.id}.title`)}/><span>{t(`unique.category.${location.category}`)}</span></div><div className="unique-card-copy"><div><h3>{t(`unique.location.${location.id}.title`)}</h3><p><MapPin size={13}/> {t(`unique.location.${location.id}.area`)}</p></div><button aria-label={t('unique.open', { name: t(`unique.location.${location.id}.title`) })} onClick={() => openUniqueLocation(location)}><ArrowRight size={16}/></button></div></article>)}</div>
+        <div className="unique-grid">{uniqueLocations.filter(location => activeLocationCategory === 'all' || (activeLocationCategory === 'foodie' ? ['ramen', 'sushi', 'matcha', 'coffee', 'streetfood'].includes(location.category) : location.category === activeLocationCategory)).map(location => <article className="unique-card" key={location.id}><div className="unique-photo"><img src={location.photo} alt=""/><span>{t(`unique.category.${location.category}`)}</span></div><div className="unique-card-copy"><div><h3>{t(`unique.location.${location.id}.title`)}</h3><p><MapPin size={13}/> {t(`unique.location.${location.id}.area`)}</p></div><span className="unique-card-arrow"><ArrowRight size={16}/></span></div><button type="button" className="unique-card-link" aria-label={t('unique.open', { name: t(`unique.location.${location.id}.title`) })} onClick={() => openUniqueLocation(location)} /></article>)}</div>
       </section>
 
       <section className="home-bottom-cta"><div className="home-cta-flower">✿</div><div><span>{t('home.cta.eyebrow')}</span><h2>{t('home.cta.title.one')}<br/><em>{t('home.cta.title.two')}</em></h2></div><button className="button button-light" onClick={() => go('builder')}>{t('home.cta.button')} <ArrowRight size={18}/></button><span className="home-cta-japan">旅の物語<br/>始めよう</span></section>
@@ -370,9 +425,9 @@ export default function App() {
 
     {page === 'services' && <main className="services-page">
       <div className="page-hero services-hero"><div className="eyebrow light">{t('services.eyebrow')}</div><h1>{t('services.t1')}<br/><em>{t('services.t2')}</em></h1><p>{t('services.p')}</p></div>
-      <section className="services-content section-wrap">
+      <section className="services-content section-wrap" id="other-services">
         <div className="services-intro"><div className="eyebrow">{t('services.step')}</div><h2>{t('services.h1')}<br/>{t('services.h2')}<em>{t('services.h3')}</em></h2><p>{t('services.intro')}</p></div>
-        <div className="service-list">{services.map(s => {
+        <div className="service-list"><h2 className="services-other-heading">{t('services.other')}</h2>{services.map(s => {
           const hasDetailPage = s.id === 'jastip' || s.id === 'concierge';
           const selected = serviceSelections.includes(s.id);
           return <button type="button" key={s.id} className={selected && !hasDetailPage ? 'service-option selected' : 'service-option'} onClick={() => hasDetailPage ? openService(s.id) : toggleService(s.id)}>
