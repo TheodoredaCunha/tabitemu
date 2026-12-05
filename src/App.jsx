@@ -63,6 +63,7 @@ export default function App() {
   const [guides, setGuides] = useState([]);
   const [guidesLoading, setGuidesLoading] = useState(true);
   const [guidesError, setGuidesError] = useState(false);
+  const [guidesExpanded, setGuidesExpanded] = useState(false);
   const [shoppingCart, setShoppingCart] = useState({});
   const [shoppingContact, setShoppingContact] = useState({ name: '', email: '', address: '' });
   const [shoppingOrder, setShoppingOrder] = useState(null);
@@ -268,11 +269,12 @@ export default function App() {
         <div className="section-heading"><div><div className="eyebrow">{t('guides.eyebrow')}</div><h2 id="guides-title">{t('guides.t1')}<em>{t('guides.t2')}</em></h2></div><p className="heading-copy">{t('guides.copy')}</p></div>
         {guidesLoading ? <p className="guides-loading" role="status">{t('guides.loading')}</p>
           : guidesError ? <p className="guides-error" role="alert">{t('guides.error')}</p>
-            : guides.length ? <div className="guide-grid">{guides.map(guide => <article className="guide-card" key={guide.id}>
+            : guides.length ? <div id="guide-grid" className={`guide-grid${guidesExpanded ? ' expanded' : ''}`}>{guides.map(guide => <article className="guide-card" key={guide.id}>
               <div className="guide-image">{guide.photo && <img src={guide.photo} alt={t('guide.alt', { name: guide.name })} loading="lazy"/>}<span>{t('guide.meet', { name: guide.name })}</span></div>
               <div className="guide-info"><h3>{guide.name}</h3>{guide.role && <strong>{guide.role}</strong>}{guide.bio && <p>{guide.bio}</p>}{guide.tags?.length > 0 && <div className="tag-row">{guide.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}</div>
             </article>)}</div>
               : <p className="guides-loading">{t('guides.empty')}</p>}
+        {!guidesLoading && !guidesError && guides.length > 1 && <div className={`center-action guides-toggle${guides.length <= 3 ? ' mobile-only' : ''}`}><button type="button" className="button button-light" aria-controls="guide-grid" aria-expanded={guidesExpanded} onClick={() => setGuidesExpanded(expanded => !expanded)}>{t(guidesExpanded ? 'guides.showLess' : 'guides.showAll')} {guidesExpanded ? <Minus size={17}/> : <Plus size={17}/>}</button></div>}
         <div className="center-action"><button className="button button-dark" onClick={() => go('services')}>{t('guides.cta')} <ArrowRight size={17}/></button></div>
       </section>
 

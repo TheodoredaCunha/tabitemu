@@ -277,6 +277,22 @@ html[lang="id"] .hero-content h1 {
   padding-bottom: 72px;
 }
 
+.guide-grid:not(.expanded) > .guide-card:nth-child(n+4) {
+  display: none;
+}
+
+@media (min-width: 561px) {
+  .guides-toggle.mobile-only {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .guide-grid:not(.expanded) > .guide-card:nth-child(n+2) {
+    display: none;
+  }
+}
+
 .services-other-heading {
   margin: 0 0 8px;
   font: 500 24px/1.2 'Playfair Display', serif;
